@@ -1,49 +1,51 @@
 /**
  * Likes API Integration Tests
  * 
- * Tests for likes feature API endpoints
- * Framework: Vitest with Supabase test client
- * 
- * Note: These tests require a Supabase test database or local instance
- * Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.test
+ * Tests for likes feature API endpoints using real Supabase database
+ * Uses TestTransaction for automatic cleanup after each test
  */
 
-import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { TestTransaction } from '../helpers/db-transactions.js'
 
-// Mock Supabase for now - in real integration tests, you'd use a test database
-vi.mock('../../src/services/auth-service', () => ({
-  supabase: {
-    auth: {
-      getUser: vi.fn(),
-      signInWithPassword: vi.fn()
-    },
-    from: vi.fn(),
-    rpc: vi.fn()
-  }
-}))
-
-import { likesService } from '../../src/services/likes-service'
-
-// Get mock instance
-import { supabase as mockSupabase } from '../../src/services/auth-service'
+let transaction
+let supabase
+let testUser1, testUser2, testItem1, testItem2
 
 describe('Likes API Integration Tests', () => {
-  let testUser1, testUser2, testItem1, testItem2
+  beforeEach(async () => {
+    // Initialize test transaction
+    transaction = new TestTransaction()
+    supabase = await transaction.begin()
+    
+    // Create test users
+    testUser1 = await transaction.createTestUser({
+      full_name: 'Test User 1',
+      username: `testuser1_${transaction.testId}`
+    })
+    
+    testUser2 = await transaction.createTestUser({
+      full_name: 'Test User 2',
+      username: `testuser2_${transaction.testId}`
+    })
 
-  beforeAll(() => {
-    // Mock test users and items
-    testUser1 = { id: 'test-user-1', email: 'user1@test.com' }
-    testUser2 = { id: 'test-user-2', email: 'user2@test.com' }
-    testItem1 = { id: 'test-item-1', name: 'Test Shirt', owner_id: testUser1.id }
-    testItem2 = { id: 'test-item-2', name: 'Test Jeans', owner_id: testUser2.id }
+    // Create test items
+    testItem1 = await transaction.createTestItem(testUser1.id, {
+      name: 'Test Shirt',
+      category: 'top',
+      is_public: true
+    })
+
+    testItem2 = await transaction.createTestItem(testUser2.id, {
+      name: 'Test Jeans',
+      category: 'bottom',
+      is_public: true
+    })
   })
 
-  afterAll(() => {
-    // Cleanup would happen here in real integration tests
-  })
-
-  beforeEach(() => {
-    vi.clearAllMocks()
+  afterEach(async () => {
+    // Clean up all test data automatically
+    await transaction.rollback()
   })
 
   describe('POST /likes (likeItem)', () => {
