@@ -8,18 +8,18 @@ on:
   pull_request:
     branches: [main, master]
     paths:
-      - "**.py"
-      - "requirements*.txt"
-      - "pyproject.toml"
-      - "setup.py"
-      - "setup.cfg"
+      - '**.py'
+      - 'requirements*.txt'
+      - 'pyproject.toml'
+      - 'setup.py'
+      - 'setup.cfg'
   push:
     branches: [main, master]
     paths:
-      - "**.py"
+      - '**.py'
   schedule:
     # Weekly Monday, staggered from semgrep. Minute 23.
-    - cron: "23 10 * * 1"
+    - cron: '23 10 * * 1'
   workflow_dispatch:
 
 concurrency:
@@ -28,7 +28,7 @@ concurrency:
 
 permissions:
   contents: read
-  security-events: write   # upload SARIF to Code Scanning
+  security-events: write # upload SARIF to Code Scanning
 
 jobs:
   bandit:
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/setup-python@v6
         if: steps.detect.outputs.has_python == 'true'
         with:
-          python-version: "3.12"
+          python-version: '3.12'
 
       - name: Install bandit
         if: steps.detect.outputs.has_python == 'true'
@@ -67,8 +67,7 @@ jobs:
           bandit -r . \
             -x './.venv,./venv,./__pycache__,./node_modules,./.git,./tests,./test' \
             -f sarif -o bandit.sarif \
-            --severity-level low --confidence-level low \
-            || true
+            --severity-level low --confidence-level low
 
       - name: Upload SARIF to Code Scanning
         if: always() && steps.detect.outputs.has_python == 'true'
