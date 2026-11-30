@@ -222,6 +222,7 @@
         <div class="mt-8 flex flex-col items-center gap-3 w-full max-w-md mx-auto px-4">
           <input
             type="range"
+            aria-label="Rotate carousel"
             :value="sliderValue"
             :min="0"
             :max="360"
@@ -2329,7 +2330,7 @@ const setScrollY = (value) => {
   left: 50%;
   transform: translateX(-50%);
   background: white;
-  color: black;
+  color: #595959;
   border: 1px solid rgba(0, 0, 0, 0.1);
   border-radius: 9999px;
   padding: 10px 20px;
@@ -2344,6 +2345,10 @@ const setScrollY = (value) => {
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
+}
+
+.skip-animation-btn > span {
+  color: #595959;
 }
 
 .skip-animation-btn:hover {
