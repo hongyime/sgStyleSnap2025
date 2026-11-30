@@ -33,14 +33,27 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run test:coverage
       - run: npm run test:media-access
+      - name: Python maintenance tests (real SQL + scripts)
+        run: |
+          python3 -m pip install -q -r tests/maintenance/requirements.txt
+          python3 -m unittest discover -s tests/maintenance -v
+      - run: npm run test:property
+      - run: npm run test:integration
+      - run: npm run test:contract
+      - run: npm run test:pact
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:smoke
       - run: npm run test:media-views
       - run: npm run test:uploads
       - run: npm run test:catalog
+      - run: npm run test:a11y
+      - run: npm run test:visual
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
