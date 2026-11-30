@@ -114,9 +114,15 @@ coverage/
 test-results/
 playwright-report/
 playwright/.cache/
+playwright-mcp/
 
 # Vitest
 .vitest/
+
+# Generated contract and mutation artifacts
+pacts/
+reports/
+.stryker-tmp/
 
 # ============================================
 # Temporary Files
