@@ -1,0 +1,5 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`regression snapshots (serialized outputs) > calculateQuota shape 1`] = `"{"used":3,"max":50,"remaining":47,"percentage":6,"isNearLimit":false,"isFull":false}"`;
+
+exports[`regression snapshots (serialized outputs) > getQuotaMessage at quota 1`] = `"You've reached your 50 upload limit. Add unlimited items from catalog!"`;
