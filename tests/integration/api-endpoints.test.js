@@ -1,9 +1,9 @@
 /**
  * API Endpoints Integration Tests - StyleSnap
- * 
+ *
  * Purpose: Integration tests for all API endpoints
  * Uses real Supabase database with automatic test data cleanup
- * 
+ *
  * Features:
  * - Uses TestTransaction for automatic cleanup
  * - Test data is removed after each test
@@ -23,19 +23,19 @@ describe('API Endpoints Integration Tests', () => {
     // Initialize test transaction
     transaction = new TestTransaction()
     supabase = await transaction.begin()
-    
+
     // Create test users
     testUser1 = await transaction.createTestUser({
       full_name: 'Test User 1',
       username: `testuser1_${transaction.testId}`
     })
-    
+
     testUser2 = await transaction.createTestUser({
       full_name: 'Test User 2',
       username: `testuser2_${transaction.testId}`
     })
   })
-  
+
   afterEach(async () => {
     // Clean up all test data automatically
     await transaction.rollback()
@@ -46,7 +46,7 @@ describe('API Endpoints Integration Tests', () => {
       const { data, error } = await supabase
         .from('clothes')
         .insert({
-          user_id: testUser1.id,
+          owner_id: testUser1.id,
           name: 'Test Shirt',
           category: 'top',
           clothing_type: 't-shirt',
@@ -60,7 +60,7 @@ describe('API Endpoints Integration Tests', () => {
       expect(data).toBeDefined()
       expect(data.name).toBe('Test Shirt')
       expect(data.category).toBe('top')
-      expect(data.user_id).toBe(testUser1.id)
+      expect(data.owner_id).toBe(testUser1.id)
     })
 
     it('should get item by ID', async () => {
@@ -68,7 +68,7 @@ describe('API Endpoints Integration Tests', () => {
       const { data: created } = await supabase
         .from('clothes')
         .insert({
-          user_id: testUser1.id,
+          owner_id: testUser1.id,
           name: 'Test Item',
           category: 'top',
           privacy: 'private',
@@ -76,15 +76,11 @@ describe('API Endpoints Integration Tests', () => {
         })
         .select()
         .single()
-      
+
       const itemId = created.id
 
       // Then fetch it
-      const { data, error } = await supabase
-        .from('clothes')
-        .select('*')
-        .eq('id', itemId)
-        .single()
+      const { data, error } = await supabase.from('clothes').select('*').eq('id', itemId).single()
 
       expect(error).toBeNull()
       expect(data.id).toBe(itemId)
@@ -96,7 +92,7 @@ describe('API Endpoints Integration Tests', () => {
       const { data: created } = await supabase
         .from('clothes')
         .insert({
-          user_id: testUser1.id,
+          owner_id: testUser1.id,
           name: 'Original Name',
           category: 'top',
           privacy: 'private',
@@ -104,7 +100,7 @@ describe('API Endpoints Integration Tests', () => {
         })
         .select()
         .single()
-      
+
       const itemId = created.id
 
       // Update it
@@ -124,7 +120,7 @@ describe('API Endpoints Integration Tests', () => {
       const { data: created } = await supabase
         .from('clothes')
         .insert({
-          user_id: testUser1.id,
+          owner_id: testUser1.id,
           name: 'To Delete',
           category: 'top',
           privacy: 'private',
@@ -132,49 +128,55 @@ describe('API Endpoints Integration Tests', () => {
         })
         .select()
         .single()
-      
+
       const itemId = created.id
 
       // Delete it
-      const { error } = await supabase
-        .from('clothes')
-        .delete()
-        .eq('id', itemId)
+      const { error } = await supabase.from('clothes').delete().eq('id', itemId)
 
       expect(error).toBeNull()
 
       // Verify it's deleted
-      const { data } = await supabase
-        .from('clothes')
-        .select()
-        .eq('id', itemId)
+      const { data } = await supabase.from('clothes').select().eq('id', itemId)
 
       expect(data).toHaveLength(0)
     })
 
-    it('should get user\'s items', async () => {
+    it("should get user's items", async () => {
       // Create multiple items
       await supabase.from('clothes').insert([
-        { user_id: testUser1.id, name: 'Item 1', category: 'top', privacy: 'private', source: 'upload' },
-        { user_id: testUser1.id, name: 'Item 2', category: 'bottom', privacy: 'friends', source: 'upload' }
+        {
+          owner_id: testUser1.id,
+          name: 'Item 1',
+          category: 'top',
+          privacy: 'private',
+          source: 'upload'
+        },
+        {
+          owner_id: testUser1.id,
+          name: 'Item 2',
+          category: 'bottom',
+          privacy: 'friends',
+          source: 'upload'
+        }
       ])
 
       // Get all user's items
       const { data, error } = await supabase
         .from('clothes')
         .select('*')
-        .eq('user_id', testUser1.id)
+        .eq('owner_id', testUser1.id)
 
       expect(error).toBeNull()
       expect(data.length).toBeGreaterThanOrEqual(2)
     })
 
-    it('should enforce RLS - cannot view other user\'s private items', async () => {
+    it("should enforce RLS - cannot view other user's private items", async () => {
       // Create private item for user1
       const { data: privateItem } = await supabase
         .from('clothes')
         .insert({
-          user_id: testUser1.id,
+          owner_id: testUser1.id,
           name: 'Private Item',
           category: 'top',
           privacy: 'private',
@@ -192,18 +194,15 @@ describe('API Endpoints Integration Tests', () => {
       })
 
       // Try to access user1's private item
-      const { data } = await supabase
-        .from('clothes')
-        .select()
-        .eq('id', itemId)
+      const { data } = await supabase.from('clothes').select().eq('id', itemId)
 
       // Should not return the item
       expect(data).toHaveLength(0)
     })
 
-    it('should allow viewing friend\'s items with friends privacy', async () => {
+    it("should allow viewing friend's items with friends privacy", async () => {
       // Create friendship
-      await supabase.from('friendships').insert({
+      await supabase.from('friends').insert({
         user_id: testUser1.id,
         friend_id: testUser2.id,
         status: 'accepted'
@@ -213,7 +212,7 @@ describe('API Endpoints Integration Tests', () => {
       const { data: friendItem } = await supabase
         .from('clothes')
         .insert({
-          user_id: testUser1.id,
+          owner_id: testUser1.id,
           name: 'Friends Item',
           category: 'top',
           privacy: 'friends',
@@ -231,10 +230,7 @@ describe('API Endpoints Integration Tests', () => {
       })
 
       // Should be able to see friend's item
-      const { data, error } = await supabase
-        .from('clothes')
-        .select()
-        .eq('id', itemId)
+      const { data, error } = await supabase.from('clothes').select().eq('id', itemId)
 
       expect(error).toBeNull()
       expect(data.length).toBe(1)
@@ -244,7 +240,7 @@ describe('API Endpoints Integration Tests', () => {
   describe('Friends API', () => {
     it('should send friend request', async () => {
       const { data, error } = await supabase
-        .from('friendships')
+        .from('friends')
         .insert({
           user_id: testUser1.id,
           friend_id: testUser2.id,
@@ -262,7 +258,7 @@ describe('API Endpoints Integration Tests', () => {
     it('should accept friend request', async () => {
       // Create pending request
       const { data: request } = await supabase
-        .from('friendships')
+        .from('friends')
         .insert({
           user_id: testUser1.id,
           friend_id: testUser2.id,
@@ -275,7 +271,7 @@ describe('API Endpoints Integration Tests', () => {
 
       // Accept request
       const { data, error } = await supabase
-        .from('friendships')
+        .from('friends')
         .update({ status: 'accepted' })
         .eq('id', friendshipId)
         .select()
@@ -288,7 +284,7 @@ describe('API Endpoints Integration Tests', () => {
     it('should reject friend request', async () => {
       // Create pending request
       const { data: request } = await supabase
-        .from('friendships')
+        .from('friends')
         .insert({
           user_id: testUser1.id,
           friend_id: testUser2.id,
@@ -301,7 +297,7 @@ describe('API Endpoints Integration Tests', () => {
 
       // Reject request
       const { data, error } = await supabase
-        .from('friendships')
+        .from('friends')
         .update({ status: 'rejected' })
         .eq('id', friendshipId)
         .select()
@@ -313,7 +309,7 @@ describe('API Endpoints Integration Tests', () => {
 
     it('should get friends list', async () => {
       // Create accepted friendship
-      await supabase.from('friendships').insert({
+      await supabase.from('friends').insert({
         user_id: testUser1.id,
         friend_id: testUser2.id,
         status: 'accepted'
@@ -321,7 +317,7 @@ describe('API Endpoints Integration Tests', () => {
 
       // Get friends
       const { data, error } = await supabase
-        .from('friendships')
+        .from('friends')
         .select('*')
         .eq('user_id', testUser1.id)
         .eq('status', 'accepted')
@@ -332,20 +328,18 @@ describe('API Endpoints Integration Tests', () => {
 
     it('should prevent duplicate friend requests', async () => {
       // Create first request
-      await supabase.from('friendships').insert({
+      await supabase.from('friends').insert({
         user_id: testUser1.id,
         friend_id: testUser2.id,
         status: 'pending'
       })
 
       // Try to create duplicate
-      const { error } = await supabase
-        .from('friendships')
-        .insert({
-          user_id: testUser1.id,
-          friend_id: testUser2.id,
-          status: 'pending'
-        })
+      const { error } = await supabase.from('friends').insert({
+        user_id: testUser1.id,
+        friend_id: testUser2.id,
+        status: 'pending'
+      })
 
       // Should fail due to unique constraint
       expect(error).not.toBeNull()
@@ -397,7 +391,7 @@ describe('API Endpoints Integration Tests', () => {
       expect(data.item_ids).toHaveLength(2)
     })
 
-    it('should get user\'s suggestions', async () => {
+    it("should get user's suggestions", async () => {
       const { data, error } = await supabase
         .from('outfit_suggestions')
         .select('*')
@@ -497,7 +491,7 @@ describe('API Endpoints Integration Tests', () => {
       const { data: item } = await supabase
         .from('clothes')
         .insert({
-          user_id: testUser1.id,
+          owner_id: testUser1.id,
           name: 'Popular Item',
           category: 'top',
           privacy: 'friends',
@@ -507,9 +501,7 @@ describe('API Endpoints Integration Tests', () => {
         .single()
 
       // Add multiple likes
-      await supabase.from('likes').insert([
-        { user_id: testUser2.id, item_id: item.id }
-      ])
+      await supabase.from('likes').insert([{ user_id: testUser2.id, item_id: item.id }])
 
       // Get count
       const { count, error } = await supabase
@@ -526,9 +518,27 @@ describe('API Endpoints Integration Tests', () => {
     it('should get closet statistics', async () => {
       // Create test items
       await supabase.from('clothes').insert([
-        { user_id: testUser1.id, name: 'Item 1', category: 'top', privacy: 'private', source: 'upload' },
-        { user_id: testUser1.id, name: 'Item 2', category: 'bottom', privacy: 'private', source: 'upload' },
-        { user_id: testUser1.id, name: 'Item 3', category: 'top', privacy: 'private', source: 'catalog' }
+        {
+          owner_id: testUser1.id,
+          name: 'Item 1',
+          category: 'top',
+          privacy: 'private',
+          source: 'upload'
+        },
+        {
+          owner_id: testUser1.id,
+          name: 'Item 2',
+          category: 'bottom',
+          privacy: 'private',
+          source: 'upload'
+        },
+        {
+          owner_id: testUser1.id,
+          name: 'Item 3',
+          category: 'top',
+          privacy: 'private',
+          source: 'catalog'
+        }
       ])
 
       // Get stats
@@ -546,7 +556,7 @@ describe('API Endpoints Integration Tests', () => {
       const { data: item } = await supabase
         .from('clothes')
         .insert({
-          user_id: testUser1.id,
+          owner_id: testUser1.id,
           name: 'Tracked Item',
           category: 'top',
           privacy: 'private',
