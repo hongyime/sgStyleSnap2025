@@ -19,28 +19,28 @@ jobs:
   test-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    
+
     strategy:
       fail-fast: false
       matrix:
         # Test on different browsers
         browser: [chromium, firefox, webkit]
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20.x'
-      
+
       - name: Install dependencies
         run: npm ci
-      
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps ${{ matrix.browser }}
-      
+
       - name: Build application
         run: npm run build
         env:
@@ -50,7 +50,7 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_CLOUDINARY_CLOUD_NAME: ${{ secrets.VITE_CLOUDINARY_CLOUD_NAME }}
           VITE_CLOUDINARY_UPLOAD_PRESET: ${{ secrets.VITE_CLOUDINARY_UPLOAD_PRESET }}
-      
+
       - name: Run Playwright tests
         run: |
           if [ -f "playwright.config.js" ]; then
@@ -64,7 +64,7 @@ jobs:
           NODE_ENV: test
           CI: true
           VITE_APP_URL: ${{ secrets.VITE_APP_URL || 'http://localhost:5173' }}
-      
+
       - name: Upload Playwright report
         uses: actions/upload-artifact@v7
         if: failure()
@@ -72,7 +72,7 @@ jobs:
           name: playwright-report-${{ matrix.browser }}
           path: playwright-report/
           retention-days: 7
-      
+
       - name: Upload test results
         uses: actions/upload-artifact@v7
         if: failure()
@@ -80,7 +80,7 @@ jobs:
           name: test-results-${{ matrix.browser }}
           path: test-results/
           retention-days: 7
-      
+
       - name: Upload screenshots
         uses: actions/upload-artifact@v7
         if: failure()
@@ -88,7 +88,7 @@ jobs:
           name: screenshots-${{ matrix.browser }}
           path: tests/e2e/screenshots/
           retention-days: 7
-      
+
       - name: Upload videos
         uses: actions/upload-artifact@v7
         if: failure()
@@ -102,7 +102,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: test-e2e
     if: always()
-    
+
     steps:
       - name: Check test results
         run: |
@@ -112,9 +112,8 @@ jobs:
             echo "⚠️ E2E tests were skipped (not fully configured)"
             exit 0
           else
-            echo "❌ Some E2E tests failed. Check artifacts for details."
-            echo "Note: E2E tests may require additional setup (test server, OAuth mocks, etc.)"
-            exit 0  # Don't fail CI for E2E test failures yet
+          echo "❌ Some E2E tests failed. Check artifacts for details."
+          exit 0
           fi
 
 # Notes:
