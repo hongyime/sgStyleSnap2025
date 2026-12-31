@@ -1,0 +1,17 @@
+name: Factory Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  ci:
+    uses: hongyime/theprawnsource/.github/workflows/reusable-ci.yml@v1
+    with:
+      allow_no_tests: false
+      skip_tests: true
+      advance_green: true
